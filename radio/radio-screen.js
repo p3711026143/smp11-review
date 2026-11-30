@@ -3,7 +3,9 @@
 (() => {
   const AR = 'ع';
   const T = {
-    title: { en: 'Hand Signals First', ar: 'إشارات اليد أولاً' },
+    /* title: the user's wording, English + Arabic, 30 Nov (verbatim) */
+    title: { en: 'Hand signals are your main communication tool, so learn them by heart. Use a radio only if one is assigned to your location.', ar: 'الإشارات اليدوية هي وسيلة تواصلك الأساسية، لذا احفظها جيداً. استخدم جهاز اللاسلكي فقط إذا كان مخصصاً لموقعك.' },
+    link: { en: 'Hand Signals First', ar: 'إشارات اليد أولاً' },   // short label for the small link under the objectives (placeholder)
     body: {
       en: 'In almost all positions you work in at the stadium you will not have a radio. Radios are primarily used by Supervisors and Managers. If you are issued a radio, you will be taught how to use it. In all other scenarios, hand signals and clear verbal communication as taught in lesson 4.1 is your first and primary means of communication.',
       ar: null
@@ -23,7 +25,7 @@
   const css = mk('style');
   css.textContent = `
   .rs{grid-column:1/-1;width:100%;box-sizing:border-box;max-width:760px;margin:0 auto;padding:28px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
-  .rs h1{margin:0;font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.2}
+  .rs h1{margin:0;max-width:30ch;font-size:clamp(1.2rem,2.6vw,1.6rem);line-height:1.35;text-wrap:balance}
   .rs .vw{container-type:inline-size;position:relative;width:100%;border-radius:14px;overflow:hidden;background:#000}
   .rs video{display:block;width:100%;height:auto}
   .rs .cap{position:absolute;left:0;right:0;bottom:16%;padding:0 6%;text-align:center;pointer-events:none}
@@ -117,7 +119,7 @@
   const link = () => {
     const ul = document.querySelector('main .cl-home .cl-outcomes');
     if (!ul || up() || ul.parentElement.querySelector('.rs-link')) return;
-    const a = mk('button', 'rs-link', String.fromCharCode(9654) + ' ' + t('title')); a.type = 'button';
+    const a = mk('button', 'rs-link', String.fromCharCode(9654) + ' ' + t('link')); a.type = 'button';
     a.onclick = e => { e.preventDefault(); e.stopPropagation(); if (!up()) showScreen(null, watched()); };
     ul.insertAdjacentElement('afterend', a);
   };
