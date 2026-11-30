@@ -85,13 +85,24 @@
       wrap.insertAdjacentElement('afterend', icon(false));
     });
   };
+  /* pictures set as the background of a card screen (style="background-image:url(...)") */
+  const scanBg = () => {
+    document.querySelectorAll('main section.screen [style*="background-image"]').forEach(el => {
+      if (el.dataset.rsi || el.closest(SKIP)) return;
+      const u = (el.style.backgroundImage.match(/url\(["']?([^"')]+)/) || [])[1];
+      if (!u || !FILES.has(base(u))) return;
+      el.dataset.rsi = '1';
+      if (el.closest('button, a, label, [role="button"]')) return;
+      if (!(el.nextElementSibling && el.nextElementSibling.classList.contains('rsi'))) el.insertAdjacentElement('afterend', icon(false));
+    });
+  };
   let due = 0;
-  const later = () => { if (!due) due = setTimeout(() => { due = 0; scan(); }, 120); };
+  const later = () => { if (!due) due = setTimeout(() => { due = 0; scan(); scanBg(); }, 120); };
   const start = () => {
     const main = document.querySelector('main');
     if (!main) return setTimeout(start, 300);
-    scan();
-    new MutationObserver(later).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'poster', 'href'] });
+    scan(); scanBg();
+    new MutationObserver(later).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'poster', 'href', 'style'] });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
