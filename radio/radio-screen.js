@@ -15,7 +15,8 @@
     cont: { en: 'Continue', ar: 'متابعة' },
     pause: { en: 'Pause', ar: 'إيقاف مؤقت' },
     play: { en: 'Play', ar: 'تشغيل الفيديو' },
-    again: { en: 'Watch again', ar: 'إعادة التشغيل' }
+    again: { en: 'Watch again', ar: 'إعادة التشغيل' },
+    aid: { en: 'Hand signals job aid', ar: 'إشارات اليد' }
   };
   let shown = false, passing = false, seen = false;
   /* forced for every learner (user, 30 Nov): remembered only once the clip has really been watched to the end */
@@ -41,7 +42,9 @@
   .rs .must{font-weight:600;font-size:.95rem;opacity:1}
   .rs .must:empty{display:none}
   .rs [hidden]{display:none!important}
-  .rs-link{display:inline-block;margin:.35rem 0 .6rem;padding:0;border:0;background:none;font:inherit;font-size:.9rem;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:start}`;   /* the engine's .btn style showed the hidden Continue before the clip ended (fixed on the build, 30 Nov) */
+  .rs-links{display:flex;flex-wrap:wrap;gap:.15rem 1.1rem;margin:.35rem 0 .6rem}
+  .cl-aside > .rs-links{flex-direction:column;margin:0 0 .7rem}
+  .rs-link{display:inline-block;margin:0;padding:0;border:0;background:none;font:inherit;font-size:.9rem;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:start}`;   /* the engine's .btn style showed the hidden Continue before the clip ended (fixed on the build, 30 Nov) */
   document.head.appendChild(css);
 
   const showScreen = (btn, free) => {   // free = opened from the link under the objectives: nothing is forced
@@ -122,22 +125,35 @@
   document.addEventListener('click', e => {
     if (watched() || passing || up()) return;
     const btn = e.target.closest && e.target.closest('.cl-lesson, .stepper .node, .actions .btn, .rv-next');
-    if (!btn || !document.querySelector('main')) return;
+    if (!btn || !document.querySelector('main') || document.querySelector('main > .screen.has-langpic')) return;
     e.preventDefault(); e.stopImmediatePropagation();
     shown = true; showScreen(btn);
   }, true);
   /* a learner who comes back part-way through lands inside a lesson (the lesson list sits beside the screen): show it there too */
   /* small link under the objectives on the module home: watch the whole screen again at any time (user, 30 Nov) */
-  const link = () => {
-    const ul = document.querySelector('main .cl-home .cl-outcomes');
-    if (!ul || up() || ul.parentElement.querySelector('.rs-link')) return;
+  /* the clip and the job aid PDF are always one tap away from the menus (user, 30 Nov): module home (under the objectives),
+     the All lessons page, and the lesson list beside a lesson */
+  const links = () => {
+    const d = mk('div', 'rs-links');
     const a = mk('button', 'rs-link', String.fromCharCode(9654) + ' ' + t('title')); a.type = 'button';
     a.onclick = e => { e.preventDefault(); e.stopPropagation(); if (!up()) showScreen(null, watched()); };
-    ul.insertAdjacentElement('afterend', a);
+    const b = mk('a', 'rs-link', t('aid') + ' (PDF)'); b.href = 'aids/radio-hand-signals-job-aid.pdf'; b.target = '_blank'; b.rel = 'noopener';
+    b.addEventListener('click', e => e.stopPropagation());
+    d.append(a, b); return d;
   };
-  const inside = () => { link(); if (!watched() && !up() && document.querySelector('main > nav.cl-aside')) { shown = true; showScreen(null); } };
-  const watch = () => { const main = document.querySelector('main'); if (!main) return; inside(); new MutationObserver(inside).observe(main, { childList: true, subtree: true }); };
+  const link = () => {
+    if (up()) return;
+    const put = (el, where) => { if (el && !el.parentElement.querySelector(':scope > .rs-links') && !el.querySelector(':scope > .rs-links')) el.insertAdjacentElement(where, links()); };
+    put(document.querySelector('main .cl-home .cl-outcomes'), 'afterend');
+    put(document.querySelector('main > .cl-page:not(.cl-home) .cl-title'), 'afterend');
+    put(document.querySelector('main > nav.cl-aside'), 'afterbegin');
+  };
+  const inside = () => { link(); if (!watched() && !up() && document.querySelector('main > nav.cl-aside') && !document.querySelector('main > .screen.has-langpic')) { shown = true; showScreen(null); } };
+  let started = false;
+  const watch = () => { const main = document.querySelector('main'); if (started || !main) return; started = true; inside(); new MutationObserver(inside).observe(main, { childList: true, subtree: true }); };
   window.addEventListener('load', () => setTimeout(watch, 300));
+  document.addEventListener('DOMContentLoaded', () => setTimeout(watch, 300));
+  const tries = setInterval(() => { watch(); if (started) clearInterval(tries); }, 400);
   // review shortcut: open the page with #radio to see the screen straight away
   const peek = () => { if (location.hash === '#radio' && !shown && document.querySelector('main')) { shown = true; showScreen(null); } };
   window.addEventListener('load', () => setTimeout(peek, 600)); window.addEventListener('hashchange', () => { shown = false; peek(); });
