@@ -22,12 +22,12 @@
 
   const css = mk('style');
   css.textContent = `
-  .rs{max-width:760px;margin:0 auto;padding:28px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+  .rs{grid-column:1/-1;width:100%;box-sizing:border-box;max-width:760px;margin:0 auto;padding:28px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
   .rs h1{margin:0;font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.2}
-  .rs .vw{position:relative;width:100%;border-radius:14px;overflow:hidden;background:#000}
+  .rs .vw{container-type:inline-size;position:relative;width:100%;border-radius:14px;overflow:hidden;background:#000}
   .rs video{display:block;width:100%;height:auto}
   .rs .cap{position:absolute;left:0;right:0;bottom:16%;padding:0 6%;text-align:center;pointer-events:none}
-  .rs .cap div{display:block;width:fit-content;margin:2px auto;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.75);color:#fff;font:600 clamp(12px,1.8vw,16px)/1.45 system-ui,sans-serif}
+  .rs .cap div{display:block;width:fit-content;margin:2px auto;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.75);color:#fff;font:600 clamp(11px,2.2cqw,16px)/1.45 system-ui,sans-serif}
   .rs .cap:empty{display:none}
   .rs .row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
   .rs .cc{font:inherit;font-weight:600;padding:.4rem .9rem;border:1px solid currentColor;border-radius:8px;background:transparent;cursor:pointer}
