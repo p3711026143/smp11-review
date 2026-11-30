@@ -4,14 +4,18 @@
   const AR = 'ع';
   const T = {
     /* title: the user's wording, English + Arabic, 30 Nov (verbatim) */
-    title: { en: 'Hand signals are your main communication tool, so learn them by heart. Use a radio only if one is assigned to your location.', ar: 'الإشارات اليدوية هي وسيلة تواصلك الأساسية، لذا احفظها جيداً. استخدم جهاز اللاسلكي فقط إذا كان مخصصاً لموقعك.' },
-    link: { en: 'Hand Signals First', ar: 'إشارات اليد أولاً' },   // short label for the small link under the objectives (placeholder)
+    title: { en: 'Communicating with Hand signals', ar: 'التواصل بإشارات الأيدي' },
     body: {
       en: 'In almost all positions you work in at the stadium you will not have a radio. Radios are primarily used by Supervisors and Managers. If you are issued a radio, you will be taught how to use it. In all other scenarios, hand signals and clear verbal communication as taught in lesson 4.1 is your first and primary means of communication.',
-      ar: null
+      /* Arabic = the four Arabic caption lines of the clip (radio-note-v3-ar-en.vtt), word for word; user, 30 Nov: 'the captions should have it approved' */
+      ar: 'في أغلب المواقع اللي بتشتغل فيها بالملعب، ما راح يكون معك لاسلكي. اللاسلكي يستخدمه بشكل أساسي المشرفين والمدراء. وإذا انعطيت لاسلكي، بيعلمونك كيف تستخدمه. وفي كل الحالات الثانية، إشارات اليد والتواصل الكلامي الواضح اللي تعلمتوها في الدرس 4.1 هي وسيلتك الأولى والأساسية للتواصل.'
     },
-    must: { en: 'Please watch to the end to continue.', ar: null },
-    cont: { en: 'Continue', ar: null }
+    /* the Arabic below is the course's own approved UI wording (uiText.ar in the build), word for word */
+    must: { en: 'Please watch to the end to continue.', ar: 'شاهد هذا الفيديو أولاً. يمكنك المتابعة عندما ينتهي.' },
+    cont: { en: 'Continue', ar: 'متابعة' },
+    pause: { en: 'Pause', ar: 'إيقاف مؤقت' },
+    play: { en: 'Play', ar: 'تشغيل الفيديو' },
+    again: { en: 'Watch again', ar: 'إعادة التشغيل' }
   };
   let shown = false, passing = false, seen = false;
   /* forced for every learner (user, 30 Nov): remembered only once the clip has really been watched to the end */
@@ -25,7 +29,7 @@
   const css = mk('style');
   css.textContent = `
   .rs{grid-column:1/-1;width:100%;box-sizing:border-box;max-width:760px;margin:0 auto;padding:28px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
-  .rs h1{margin:0;max-width:30ch;font-size:clamp(1.2rem,2.6vw,1.6rem);line-height:1.35;text-wrap:balance}
+  .rs h1{margin:0;font-size:clamp(1.5rem,3.6vw,2rem);line-height:1.25;text-wrap:balance}
   .rs .vw{container-type:inline-size;position:relative;width:100%;border-radius:14px;overflow:hidden;background:#000}
   .rs video{display:block;width:100%;height:auto}
   .rs .cap{position:absolute;left:0;right:0;bottom:16%;padding:0 6%;text-align:center;pointer-events:none}
@@ -54,12 +58,12 @@
     vw.append(v, cap);
     const cc = mk('button', 'cc'); cc.type = 'button'; cc.setAttribute('aria-label', 'Captions');
     const go = mk('button', 'btn primary', t('cont')); go.type = 'button'; go.hidden = !free;
-    const pp = mk('button', 'cc', 'Pause'); pp.type = 'button';
+    const pp = mk('button', 'cc', t('pause')); pp.type = 'button';
     pp.onclick = () => (v.paused ? v.play().catch(() => {}) : v.pause());
-    v.addEventListener('play', () => { pp.textContent = 'Pause'; }); v.addEventListener('pause', () => { pp.textContent = done ? 'Watch again' : 'Play'; });
+    v.addEventListener('play', () => { pp.textContent = t('pause'); }); v.addEventListener('pause', () => { pp.textContent = done ? t('again') : t('play'); });
     const row = mk('div', 'row'); row.append(pp, cc, go);
     const must = mk('p', 'must', free ? '' : t('must')); must.setAttribute('aria-live', 'polite');
-    const body = mk('p', '', t('body'));
+    const body = mk('p', '', t('body')); s.dir = lang() === 'ar' ? 'rtl' : 'ltr';
     s.append(h, vw, row, must, body);
     main.appendChild(s); h.tabIndex = -1; h.focus(); window.scrollTo(0, 0);
 
@@ -84,18 +88,26 @@
     v.addEventListener('ratechange', () => { if (!done && v.playbackRate !== 1) v.playbackRate = 1; });
     v.addEventListener('ended', () => {
       if (maxT < v.duration - 1) { v.currentTime = maxT; return; }   // not really watched
-      done = true; setWatched(); go.hidden = false; must.textContent = ''; pp.textContent = 'Watch again'; go.focus();
+      done = true; setWatched(); go.hidden = false; must.textContent = ''; pp.textContent = t('again'); go.focus();
     });
     v.addEventListener('click', () => pp.click());
     // nothing else on the page works until the clip is done (menu, sections, lesson cards)
     const block = e => {
       if (done || !document.body.contains(s) || s.contains(e.target)) return;
-      if (e.target.closest && e.target.closest('[aria-label="Switch to Arabic"], .lang, button[aria-label*="Help"]')) return;
+      if (e.target.closest && e.target.closest('.cl-lang, #helpBtn, .helpdlg, [aria-label="Switch to Arabic"], .lang, button[aria-label*="Help"]')) return;
       e.preventDefault(); e.stopImmediatePropagation(); must.textContent = t('must'); must.animate && must.animate([{ opacity: .3 }, { opacity: 1 }], 400);
     };
     document.addEventListener('click', block, true);
     document.addEventListener('keydown', e => { if (!done && document.body.contains(s) && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    let closed = false;
+    const keep = new MutationObserver(() => {
+      if (closed || main.contains(s)) return;
+      keep.disconnect();
+      if (!done) setTimeout(() => { if (!up()) showScreen(null, free); }, 60);
+    });
+    keep.observe(main, { childList: true });
     go.onclick = () => {
+      closed = true; keep.disconnect();
       s.remove(); kids.forEach(k => k.style.removeProperty('display'));
       if (btn) { passing = true; btn.click(); passing = false; }
     };
@@ -119,7 +131,7 @@
   const link = () => {
     const ul = document.querySelector('main .cl-home .cl-outcomes');
     if (!ul || up() || ul.parentElement.querySelector('.rs-link')) return;
-    const a = mk('button', 'rs-link', String.fromCharCode(9654) + ' ' + t('link')); a.type = 'button';
+    const a = mk('button', 'rs-link', String.fromCharCode(9654) + ' ' + t('title')); a.type = 'button';
     a.onclick = e => { e.preventDefault(); e.stopPropagation(); if (!up()) showScreen(null, watched()); };
     ul.insertAdjacentElement('afterend', a);
   };
