@@ -15,8 +15,7 @@
     cont: { en: 'Continue', ar: 'متابعة' },
     pause: { en: 'Pause', ar: 'إيقاف مؤقت' },
     play: { en: 'Play', ar: 'تشغيل الفيديو' },
-    again: { en: 'Watch again', ar: 'إعادة التشغيل' },
-    aid: { en: 'Hand signals job aid', ar: 'إشارات اليد' }
+    again: { en: 'Watch again', ar: 'إعادة التشغيل' }
   };
   let shown = false, passing = false, seen = false;
   /* forced for every learner (user, 30 Nov): remembered only once the clip has really been watched to the end */
@@ -131,15 +130,13 @@
   }, true);
   /* a learner who comes back part-way through lands inside a lesson (the lesson list sits beside the screen): show it there too */
   /* small link under the objectives on the module home: watch the whole screen again at any time (user, 30 Nov) */
-  /* the clip and the job aid PDF are always one tap away from the menus (user, 30 Nov): module home (under the objectives),
+  /* the clip is always one tap away from the menus (user, 30 Nov): module home (under the objectives),
      the All lessons page, and the lesson list beside a lesson */
   const links = () => {
     const d = mk('div', 'rs-links');
     const a = mk('button', 'rs-link', String.fromCharCode(9654) + ' ' + t('title')); a.type = 'button';
     a.onclick = e => { e.preventDefault(); e.stopPropagation(); if (!up()) showScreen(null, watched()); };
-    const b = mk('a', 'rs-link', t('aid') + ' (PDF)'); b.href = 'aids/radio-hand-signals-job-aid.pdf'; b.target = '_blank'; b.rel = 'noopener';
-    b.addEventListener('click', e => e.stopPropagation());
-    d.append(a, b); return d;
+    d.append(a); return d;   // only the video here (user, 30 Nov); the job aid PDF stays in the Job aids panel
   };
   const link = () => {
     if (up()) return;
