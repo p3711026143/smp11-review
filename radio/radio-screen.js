@@ -1,0 +1,121 @@
+/* DRAFT: radio screen between the SMP 1.1 lesson menu and Lesson 1 (client mock-up, 30 Nov 2026).
+   Must watch in SMP 1.1: no Skip; Continue appears when the clip ends. */
+(() => {
+  const AR = 'ع';
+  const T = {
+    title: { en: 'Hand Signals First', ar: 'إشارات اليد أولاً' },
+    body: {
+      en: 'In almost all positions you work in at the stadium you will not have a radio. Radios are primarily used by Supervisors and Managers. If you are issued a radio, you will be taught how to use it. In all other scenarios, hand signals and clear verbal communication as taught in lesson 4.1 is your first and primary means of communication.',
+      ar: null
+    },
+    must: { en: 'Please watch to the end to continue.', ar: null },
+    cont: { en: 'Continue', ar: null }
+  };
+  let shown = false, passing = false, seen = false;
+  /* forced for every learner (user, 30 Nov): remembered only once the clip has really been watched to the end */
+  const KEY = 'ck-radio-watched-smp11';
+  const watched = () => { if (seen) return true; try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
+  const setWatched = () => { seen = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} };
+  const lang = () => (document.documentElement.lang || 'en').startsWith('ar') ? 'ar' : 'en';
+  const t = k => T[k][lang()] || T[k].en;
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+
+  const css = mk('style');
+  css.textContent = `
+  .rs{max-width:760px;margin:0 auto;padding:28px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+  .rs h1{margin:0;font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.2}
+  .rs .vw{position:relative;width:100%;border-radius:14px;overflow:hidden;background:#000}
+  .rs video{display:block;width:100%;height:auto}
+  .rs .cap{position:absolute;left:0;right:0;bottom:16%;padding:0 6%;text-align:center;pointer-events:none}
+  .rs .cap div{display:block;width:fit-content;margin:2px auto;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.75);color:#fff;font:600 clamp(12px,1.8vw,16px)/1.45 system-ui,sans-serif}
+  .rs .cap:empty{display:none}
+  .rs .row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .rs .cc{font:inherit;font-weight:600;padding:.4rem .9rem;border:1px solid currentColor;border-radius:8px;background:transparent;cursor:pointer}
+  .rs p{margin:0;max-width:62ch;line-height:1.6;opacity:.85}
+  .rs .must{font-weight:600;font-size:.95rem;opacity:1}
+  .rs .must:empty{display:none}
+  .rs [hidden]{display:none!important}`;   /* the engine's .btn style showed the hidden Continue before the clip ended (fixed on the build, 30 Nov) */
+  document.head.appendChild(css);
+
+  const showScreen = (btn) => {
+    const main = document.querySelector('main');
+    const kids = [...main.children];
+    kids.forEach(k => k.style.setProperty('display', 'none', 'important'));
+    const hush = () => kids.forEach(k => k.querySelectorAll('video,audio').forEach(m => { try { m.pause(); } catch (e) {} }));   // a lesson clip must not play behind this screen
+    hush(); setTimeout(hush, 800);
+    const s = mk('section', 'rs'); s.setAttribute('aria-labelledby', 'rs-title');
+    const h = mk('h1', '', t('title')); h.id = 'rs-title';
+    const vw = mk('div', 'vw');
+    const v = mk('video'); v.controls = false; v.disablePictureInPicture = true; v.setAttribute('controlsList', 'nodownload noplaybackrate noremoteplayback'); v.playsInline = true; v.preload = 'auto'; v.src = 'radio/radio-note-v3-client.mp4';
+    const cap = mk('div', 'cap'); cap.setAttribute('aria-hidden', 'true');
+    vw.append(v, cap);
+    const cc = mk('button', 'cc'); cc.type = 'button'; cc.setAttribute('aria-label', 'Captions');
+    const go = mk('button', 'btn primary', t('cont')); go.type = 'button'; go.hidden = true;
+    const pp = mk('button', 'cc', 'Pause'); pp.type = 'button';
+    pp.onclick = () => (v.paused ? v.play().catch(() => {}) : v.pause());
+    v.addEventListener('play', () => { pp.textContent = 'Pause'; }); v.addEventListener('pause', () => { pp.textContent = done ? 'Watch again' : 'Play'; });
+    const row = mk('div', 'row'); row.append(pp, cc, go);
+    const must = mk('p', 'must', t('must')); must.setAttribute('aria-live', 'polite');
+    const body = mk('p', '', t('body'));
+    s.append(h, vw, row, must, body);
+    main.appendChild(s); h.tabIndex = -1; h.focus(); window.scrollTo(0, 0);
+
+    // captions: one track, Arabic line then English line per cue; EN+AR / EN / AR / off
+    const modes = [['both', 'EN / ' + AR], ['en', 'EN'], ['ar', AR], ['off', 'CC off']]; let mi = 0;
+    const tr = mk('track'); tr.kind = 'metadata'; tr.src = 'radio/radio-note-v3-ar-en.vtt'; v.appendChild(tr); tr.track.mode = 'hidden';
+    const draw = () => {
+      cap.textContent = ''; cc.textContent = modes[mi][1];
+      const tt = tr.track, now = v.currentTime;
+      const cue = (tt.activeCues && tt.activeCues[0]) || (tt.cues && [...tt.cues].find(c => now >= c.startTime && now < c.endTime));
+      if (!cue || modes[mi][0] === 'off') return;
+      const [ar, en] = cue.text.split(String.fromCharCode(10));
+      (modes[mi][0] === 'en' ? [en] : modes[mi][0] === 'ar' ? [ar] : [en, ar]).forEach(x => { const d = mk('div', '', x); d.dir = x === ar ? 'rtl' : 'ltr'; cap.appendChild(d); });
+    };
+    ['timeupdate', 'seeked', 'play'].forEach(e => v.addEventListener(e, draw)); tr.addEventListener('load', draw); tr.track.addEventListener('cuechange', draw);
+    cc.onclick = () => { mi = (mi + 1) % modes.length; draw(); };
+
+    // must watch: no jumping ahead; Continue only at the end
+    let maxT = 0, done = false, last = 0;
+    v.addEventListener('timeupdate', () => { if (!v.seeking && v.currentTime - last < 1 && v.currentTime > maxT) maxT = v.currentTime; last = v.currentTime; });
+    v.addEventListener('seeking', () => { if (!done && v.currentTime > maxT + 0.3) v.currentTime = maxT; });
+    v.addEventListener('ratechange', () => { if (!done && v.playbackRate !== 1) v.playbackRate = 1; });
+    v.addEventListener('ended', () => {
+      if (maxT < v.duration - 1) { v.currentTime = maxT; return; }   // not really watched
+      done = true; setWatched(); go.hidden = false; must.textContent = ''; pp.textContent = 'Watch again'; go.focus();
+    });
+    v.addEventListener('click', () => pp.click());
+    // nothing else on the page works until the clip is done (menu, sections, lesson cards)
+    const block = e => {
+      if (done || !document.body.contains(s) || s.contains(e.target)) return;
+      if (e.target.closest && e.target.closest('[aria-label="Switch to Arabic"], .lang, button[aria-label*="Help"]')) return;
+      e.preventDefault(); e.stopImmediatePropagation(); must.textContent = t('must'); must.animate && must.animate([{ opacity: .3 }, { opacity: 1 }], 400);
+    };
+    document.addEventListener('click', block, true);
+    document.addEventListener('keydown', e => { if (!done && document.body.contains(s) && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    go.onclick = () => {
+      s.remove(); kids.forEach(k => k.style.removeProperty('display'));
+      if (btn) { passing = true; btn.click(); passing = false; }
+    };
+    v.play().catch(() => {});
+    draw();
+  };
+
+  // catch the lesson menu's Continue (the one on the page that shows "lessons done"), once
+  /* every way into the lessons is caught until the clip has been watched: any lesson card, the section numbers,
+     Continue / Next / Back on any page, and the review link's Next screen button */
+  const up = () => !!document.querySelector('.rs');
+  document.addEventListener('click', e => {
+    if (watched() || passing || up()) return;
+    const btn = e.target.closest && e.target.closest('.cl-lesson, .stepper .node, .actions .btn, .rv-next');
+    if (!btn || !document.querySelector('main')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    shown = true; showScreen(btn);
+  }, true);
+  /* a learner who comes back part-way through lands inside a lesson (the lesson list sits beside the screen): show it there too */
+  const inside = () => { if (!watched() && !up() && document.querySelector('main > nav.cl-aside')) { shown = true; showScreen(null); } };
+  const watch = () => { const main = document.querySelector('main'); if (!main) return; inside(); new MutationObserver(inside).observe(main, { childList: true }); };
+  window.addEventListener('load', () => setTimeout(watch, 300));
+  // review shortcut: open the page with #radio to see the screen straight away
+  const peek = () => { if (location.hash === '#radio' && !shown && document.querySelector('main')) { shown = true; showScreen(null); } };
+  window.addEventListener('load', () => setTimeout(peek, 600)); window.addEventListener('hashchange', () => { shown = false; peek(); });
+})();
