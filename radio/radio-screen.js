@@ -34,10 +34,11 @@
   .rs p{margin:0;max-width:62ch;line-height:1.6;opacity:.85}
   .rs .must{font-weight:600;font-size:.95rem;opacity:1}
   .rs .must:empty{display:none}
-  .rs [hidden]{display:none!important}`;   /* the engine's .btn style showed the hidden Continue before the clip ended (fixed on the build, 30 Nov) */
+  .rs [hidden]{display:none!important}
+  .rs-link{display:inline-block;margin:.35rem 0 .6rem;padding:0;border:0;background:none;font:inherit;font-size:.9rem;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:start}`;   /* the engine's .btn style showed the hidden Continue before the clip ended (fixed on the build, 30 Nov) */
   document.head.appendChild(css);
 
-  const showScreen = (btn) => {
+  const showScreen = (btn, free) => {   // free = opened from the link under the objectives: nothing is forced
     const main = document.querySelector('main');
     const kids = [...main.children];
     kids.forEach(k => k.style.setProperty('display', 'none', 'important'));
@@ -50,12 +51,12 @@
     const cap = mk('div', 'cap'); cap.setAttribute('aria-hidden', 'true');
     vw.append(v, cap);
     const cc = mk('button', 'cc'); cc.type = 'button'; cc.setAttribute('aria-label', 'Captions');
-    const go = mk('button', 'btn primary', t('cont')); go.type = 'button'; go.hidden = true;
+    const go = mk('button', 'btn primary', t('cont')); go.type = 'button'; go.hidden = !free;
     const pp = mk('button', 'cc', 'Pause'); pp.type = 'button';
     pp.onclick = () => (v.paused ? v.play().catch(() => {}) : v.pause());
     v.addEventListener('play', () => { pp.textContent = 'Pause'; }); v.addEventListener('pause', () => { pp.textContent = done ? 'Watch again' : 'Play'; });
     const row = mk('div', 'row'); row.append(pp, cc, go);
-    const must = mk('p', 'must', t('must')); must.setAttribute('aria-live', 'polite');
+    const must = mk('p', 'must', free ? '' : t('must')); must.setAttribute('aria-live', 'polite');
     const body = mk('p', '', t('body'));
     s.append(h, vw, row, must, body);
     main.appendChild(s); h.tabIndex = -1; h.focus(); window.scrollTo(0, 0);
@@ -75,7 +76,7 @@
     cc.onclick = () => { mi = (mi + 1) % modes.length; draw(); };
 
     // must watch: no jumping ahead; Continue only at the end
-    let maxT = 0, done = false, last = 0;
+    let maxT = 0, done = !!free, last = 0;
     v.addEventListener('timeupdate', () => { if (!v.seeking && v.currentTime - last < 1 && v.currentTime > maxT) maxT = v.currentTime; last = v.currentTime; });
     v.addEventListener('seeking', () => { if (!done && v.currentTime > maxT + 0.3) v.currentTime = maxT; });
     v.addEventListener('ratechange', () => { if (!done && v.playbackRate !== 1) v.playbackRate = 1; });
@@ -112,8 +113,16 @@
     shown = true; showScreen(btn);
   }, true);
   /* a learner who comes back part-way through lands inside a lesson (the lesson list sits beside the screen): show it there too */
-  const inside = () => { if (!watched() && !up() && document.querySelector('main > nav.cl-aside')) { shown = true; showScreen(null); } };
-  const watch = () => { const main = document.querySelector('main'); if (!main) return; inside(); new MutationObserver(inside).observe(main, { childList: true }); };
+  /* small link under the objectives on the module home: watch the whole screen again at any time (user, 30 Nov) */
+  const link = () => {
+    const ul = document.querySelector('main .cl-home .cl-outcomes');
+    if (!ul || up() || ul.parentElement.querySelector('.rs-link')) return;
+    const a = mk('button', 'rs-link', String.fromCharCode(9654) + ' ' + t('title')); a.type = 'button';
+    a.onclick = e => { e.preventDefault(); e.stopPropagation(); if (!up()) showScreen(null, watched()); };
+    ul.insertAdjacentElement('afterend', a);
+  };
+  const inside = () => { link(); if (!watched() && !up() && document.querySelector('main > nav.cl-aside')) { shown = true; showScreen(null); } };
+  const watch = () => { const main = document.querySelector('main'); if (!main) return; inside(); new MutationObserver(inside).observe(main, { childList: true, subtree: true }); };
   window.addEventListener('load', () => setTimeout(watch, 300));
   // review shortcut: open the page with #radio to see the screen straight away
   const peek = () => { if (location.hash === '#radio' && !shown && document.querySelector('main')) { shown = true; showScreen(null); } };
