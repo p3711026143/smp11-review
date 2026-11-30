@@ -70,7 +70,7 @@
     main.appendChild(s); h.tabIndex = -1; h.focus(); window.scrollTo(0, 0);
 
     // captions: one track, Arabic line then English line per cue; EN+AR / EN / AR / off
-    const modes = [['both', 'EN / ' + AR], ['en', 'EN'], ['ar', AR], ['off', 'CC off']]; let mi = 0;
+    const modes = [['both', 'EN / ' + AR], ['en', 'EN'], ['ar', AR], ['off', 'CC off']]; let mi = lang() === 'ar' ? 2 : 0;   // Arabic page: Arabic captions first (user, 30 Nov); the button still gives EN / both / off
     const tr = mk('track'); tr.kind = 'metadata'; tr.src = 'radio/radio-note-v3-ar-en.vtt'; v.appendChild(tr); tr.track.mode = 'hidden';
     const draw = () => {
       cap.textContent = ''; cc.textContent = modes[mi][1];
