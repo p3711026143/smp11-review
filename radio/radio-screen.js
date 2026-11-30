@@ -1,5 +1,5 @@
-/* DRAFT: radio screen between the SMP 1.1 lesson menu and Lesson 1 (client mock-up, 30 Nov 2026).
-   Must watch in SMP 1.1: no Skip; Continue appears when the clip ends. */
+/* Radio screen before Lesson 1 (client mock-up, 30 Nov 2026): first made for SMP 1.1, the same screen in SMP 2.1, 7.1, 8.1, 9.1, 9.2, 9.3.
+   Must watch: no Skip; Continue appears when the clip ends. */
 (() => {
   const AR = 'ع';
   const T = {
@@ -19,7 +19,9 @@
   };
   let shown = false, passing = false, seen = false;
   /* forced for every learner (user, 30 Nov): remembered only once the clip has really been watched to the end */
-  const KEY = 'ck-radio-watched-smp11';
+  /* one copy for every lesson that carries the screen (user, 30 Nov: 'forced once per lesson'): the script tag names the lesson,
+     <script src="radio/radio-screen.js" data-lesson="smp71">, so each lesson remembers its own watch */
+  const KEY = 'ck-radio-watched-' + ((document.currentScript && document.currentScript.dataset.lesson) || 'smp11');
   const watched = () => { if (seen) return true; try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
   const setWatched = () => { seen = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} };
   const lang = () => (document.documentElement.lang || 'en').startsWith('ar') ? 'ar' : 'en';
