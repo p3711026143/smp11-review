@@ -22,7 +22,11 @@
   /* one copy for every lesson that carries the screen (user, 30 Nov: 'forced once per lesson'): the script tag names the lesson,
      <script src="radio/radio-screen.js" data-lesson="smp71">, so each lesson remembers its own watch */
   const KEY = 'ck-radio-watched-' + ((document.currentScript && document.currentScript.dataset.lesson) || 'smp11');
-  const watched = () => { if (seen) return true; try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
+  /* REVIEW LINKS ONLY (user, 4 Dec 2026: 'turn off the forced video only for the review site; forced upon scorming'):
+     this copy is used only by the locked review links, never by a build or SCORM zip. Nothing is forced here, so a link
+     with ?screen=n.n opens that screen; the clip stays one tap away (the link under the objectives / in the lesson menu). */
+  const REVIEW_FREE = true;
+  const watched = () => { if (REVIEW_FREE || seen) return true; try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
   const setWatched = () => { seen = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} };
   const lang = () => (document.documentElement.lang || 'en').startsWith('ar') ? 'ar' : 'en';
   const t = k => T[k][lang()] || T[k].en;
@@ -154,6 +158,6 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(watch, 300));
   const tries = setInterval(() => { watch(); if (started) clearInterval(tries); }, 400);
   // review shortcut: open the page with #radio to see the screen straight away
-  const peek = () => { if (location.hash === '#radio' && !shown && document.querySelector('main')) { shown = true; showScreen(null); } };
+  const peek = () => { if (location.hash === '#radio' && !shown && document.querySelector('main')) { shown = true; showScreen(null, watched()); } };
   window.addEventListener('load', () => setTimeout(peek, 600)); window.addEventListener('hashchange', () => { shown = false; peek(); });
 })();
